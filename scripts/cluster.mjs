@@ -70,9 +70,17 @@ export function cluster(items) {
 
 // 제목에 실제로 적힌 피해 규모만 뽑는다 (지어내지 않도록 정규식만 사용).
 const VICTIMS = /(\d[\d,.]*\s?(?:만|억|천)?\s?\d*\s?(?:여\s?)?[명건]|\d[\d,.]*\s?(?:million|billion|k)?\s(?:people|customers|users|patients|records))/i;
+// 영어 표기를 한국어 표기로 맞춘다: "3 million people" → "300만명"
+function korean(m) {
+  const e = m.match(/^([\d,.]+)\s?(million|billion|k)?\s(people|customers|users|patients|records)$/i);
+  if (!e) return m.replace(/[\s,]/g, ''); // 쉼표도 떼어 "7,159명" 과 "7159명" 을 같게 본다
+  const n = Math.round(parseFloat(e[1].replace(/,/g, '')) * ({ k: 1e3, million: 1e6, billion: 1e9 }[e[2]?.toLowerCase()] || 1));
+  const eok = Math.floor(n / 1e8), man = Math.floor(n % 1e8 / 1e4), rest = n % 1e4;
+  return (eok ? eok + '억' : '') + (man ? man + '만' : '') + (rest || !(eok || man) ? rest : '') + (/records/i.test(e[3]) ? '건' : '명');
+}
 export function victims(titles) {
   const n = {};
-  for (const t of titles) { const m = t.match(VICTIMS)?.[1].replace(/\s+/g, ''); if (m) n[m] = (n[m] || 0) + 1; }
+  for (const t of titles) { const m = t.match(VICTIMS)?.[1]; if (m) n[korean(m)] = (n[korean(m)] || 0) + 1; }
   return Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
 }
 
@@ -85,6 +93,9 @@ export function victims(titles) {
   assert.deepEqual(got.map((c) => c.members.length).sort(), [1, 2]);
   assert.equal(victims(['A사 130만 명 유출', 'A사 130만명 털렸다', 'B']), '130만명');
   assert.equal(victims(['고객 개인정보 15만9000건 유출']), '15만9000건');
+  assert.equal(victims(['Breach hits 3 million people', 'FBI: 3 Million People exposed']), '300만명');
+  assert.equal(victims(['275 million users affected']), '2억7500만명');
+  assert.equal(victims(['1,234 records leaked']), '1234건');
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -95,6 +106,8 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
 
   // 이미 뽑아 둔 업체명 (scripts/entities.mjs 가 채운다). 열쇠는 사건의 첫 기사 제목.
   const orgs = JSON.parse(await readFile(new URL('entities.json', data), 'utf8').catch(() => '{}'));
+  // 같은 업체의 다른 표기를 하나로 합치고, 업체가 아닌 이름은 "" 로 지운다 (손으로 관리하는 표).
+  const alias = JSON.parse(await readFile(new URL('aliases.json', data), 'utf8').catch(() => '{}'));
   const incidents = [], files = {};
   for (const c of cluster(items)) {
     const arts = c.members.map((i) => items[i]).sort((a, b) => a.d.localeCompare(b.d));
@@ -112,7 +125,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
       c: top(cats, 3).filter((x) => cats[x] >= arts.length / 4), // 기사 넷 중 하나 이상에 붙은 분류만
       v: victims(arts.map((a) => a.t)), s: top(srcs, 6), sn: Object.keys(srcs).length,
       h: Object.entries(days).map(([d, n]) => [+d, n]),
-      o: orgs[arts[0].t] || undefined,
+      o: (alias[orgs[arts[0].t]] ?? orgs[arts[0].t]) || undefined,
     });
     // 링크는 공통 접두어를 뗀 구글 뉴스 기사 id 만 저장해 용량을 줄인다.
     (files[m] ||= {})[id] = arts.map((a) => [a.t, a.s, Date.parse(a.d) / 1000, a.u.replace('https://news.google.com/rss/articles/', '')]);
