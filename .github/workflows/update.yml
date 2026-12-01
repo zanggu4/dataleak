@@ -16,6 +16,11 @@ jobs:
           node-version: 22
       - run: node scripts/fetch.mjs
       - run: node scripts/cluster.mjs
+      - run: node scripts/entities.mjs # LLM_KEY 비밀값이 없으면 건너뛴다
+        env:
+          LLM_KEY: ${{ secrets.LLM_KEY }}
+          LLM_URL: ${{ vars.LLM_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

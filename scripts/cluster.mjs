@@ -93,6 +93,8 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const year = updated.slice(0, 4);
   const dayOfYear = (iso) => Math.floor((Date.parse(iso) + KST - Date.UTC(+year, 0, 1)) / 864e5); // 한국 날짜 기준
 
+  // 이미 뽑아 둔 업체명 (scripts/entities.mjs 가 채운다). 열쇠는 사건의 첫 기사 제목.
+  const orgs = JSON.parse(await readFile(new URL('entities.json', data), 'utf8').catch(() => '{}'));
   const incidents = [], files = {};
   for (const c of cluster(items)) {
     const arts = c.members.map((i) => items[i]).sort((a, b) => a.d.localeCompare(b.d));
@@ -110,6 +112,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
       c: top(cats, 3).filter((x) => cats[x] >= arts.length / 4), // 기사 넷 중 하나 이상에 붙은 분류만
       v: victims(arts.map((a) => a.t)), s: top(srcs, 6), sn: Object.keys(srcs).length,
       h: Object.entries(days).map(([d, n]) => [+d, n]),
+      o: orgs[arts[0].t] || undefined,
     });
     // 링크는 공통 접두어를 뗀 구글 뉴스 기사 id 만 저장해 용량을 줄인다.
     (files[m] ||= {})[id] = arts.map((a) => [a.t, a.s, Date.parse(a.d) / 1000, a.u.replace('https://news.google.com/rss/articles/', '')]);

@@ -40,7 +40,7 @@
   .chip span { display:inline-block; padding:3px 12px; border:1px solid var(--line); border-radius:999px; background:var(--card); font-size:13px; }
   .chip input:checked + span { background:var(--acc); border-color:var(--acc); color:#fff; }
   .chip input:focus-visible + span { outline:2px solid var(--acc); outline-offset:2px; }
-  #clear { padding:3px 10px; border:1px solid var(--acc); color:var(--acc); background:none; border-radius:999px; font-size:13px; cursor:pointer; }
+  .x { padding:3px 10px; border:1px solid var(--acc); color:var(--acc); background:none; border-radius:999px; font-size:13px; cursor:pointer; }
   .plain { font-size:13px; color:var(--mute); display:flex; gap:4px; align-items:center; }
 
   #list { margin:8px 0; }
@@ -61,6 +61,10 @@
   .arts a:visited { color:var(--mute); }
   .arts span { color:var(--mute); font-size:12px; margin-left:6px; white-space:nowrap; }
   #more { display:block; margin:16px auto; padding:9px 24px; border:1px solid var(--line); border-radius:8px; background:var(--card); cursor:pointer; }
+  .org { width:100%; text-align:left; background:none; border:0; border-bottom:1px solid var(--line); cursor:pointer; padding:10px 4px; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 10px; align-items:baseline; }
+  .org:hover { background:var(--soft); }
+  .org .sub { grid-column:1 / 3; }
+  #orghint { color:var(--mute); font-size:12px; margin:8px 0 0; }
   #empty { color:var(--mute); text-align:center; padding:32px 0; }
   @media (max-width: 520px) { summary { grid-template-columns:minmax(0,1fr) auto; } .date { grid-column:1 / 3; } .sub { grid-column:1 / 3; } .arts { margin-left:4px; } }
 </style>
@@ -81,6 +85,9 @@
   <form id="filters" onsubmit="return false">
     <div class="row">
       <input type="search" id="q" placeholder="사건 검색 (예: 쿠팡, 증권, 랜섬웨어)" aria-label="검색어">
+      <select id="view" aria-label="보기">
+        <option value="inc">사건별</option><option value="org">업체별</option>
+      </select>
       <select id="lang" aria-label="지역">
         <option value="ko">국내</option><option value="en">해외</option><option value="">국내+해외</option>
       </select>
@@ -91,10 +98,12 @@
     <div class="row">
       <span id="cats" role="group" aria-label="분류" class="row" style="margin:0"></span>
       <label class="plain"><input type="checkbox" id="single"> 기사 1건짜리 포함</label>
-      <button type="button" id="clear" hidden></button>
+      <button type="button" id="clear" class="x" hidden></button>
+      <button type="button" id="orgclear" class="x" hidden></button>
     </div>
   </form>
 
+  <p id="orghint" hidden>기사 3건 이상인 사건에서 뽑은 피해 업체입니다. 업체를 누르면 그 업체의 사건이 시간순으로 나옵니다.</p>
   <div id="list" aria-live="polite"></div>
   <p id="empty" hidden>조건에 맞는 사건이 없습니다.</p>
   <button id="more" hidden>더 보기</button>
@@ -105,7 +114,9 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const SVG = 'http://www.w3.org/2000/svg';
 const PAGE = 50, DAY = 864e5;
-let all = [], shown = [], limit = PAGE, year, updated, range = null; // range = [첫날, 끝날] (1월 1일부터의 일수, 한국 날짜)
+let all = [], shown = [], limit = PAGE, year, updated, range = null, org = null; // org = 고른 업체 (대문자 열쇠)
+const orgKey = (i) => i.o?.toUpperCase();
+let orgMode = false; // range = [첫날, 끝날] (1월 1일부터의 일수, 한국 날짜)
 
 const dayDate = (d) => new Date(Date.UTC(year, 0, 1) + d * DAY); // 일수 → 날짜 (UTC 로 읽어야 한국 날짜가 나온다)
 const md = (d) => `${dayDate(d).getUTCMonth() + 1}월 ${dayDate(d).getUTCDate()}일`;
@@ -115,16 +126,43 @@ function apply() {
   const q = $('q').value.trim().toLowerCase(), lang = $('lang').value, single = $('single').checked;
   const cats = [...document.querySelectorAll('#cats input:checked')].map((c) => c.value);
   const base = all.filter((i) =>
-    (single || i.n > 1) && (!lang || i.g === lang) &&
+    (single || org || i.n > 1) && (!lang || i.g === lang) && (!org || orgKey(i) === org) &&
     (!q || i.q.includes(q)) && (!cats.length || cats.some((c) => i.c.includes(c))));
   drawKpis(base);
   drawHeat(base);
-  const key = $('sort').value;
-  shown = base.filter(inRange).sort((a, b) => b[key] - a[key] || b.l - a.l);
+  const key = org ? 'l' : $('sort').value; // 업체를 고르면 그 업체의 사건을 최신순으로
+  orgMode = $('view').value === 'org' && !org;
+  shown = orgMode ? companies(base.filter(inRange)) : base.filter(inRange).sort((a, b) => b[key] - a[key] || b.l - a.l);
+  $('orghint').hidden = !orgMode;
+  $('orgclear').hidden = !org;
+  if (org) $('orgclear').textContent = `업체: ${shown[0]?.o || org} ✕`;
   limit = PAGE;
   $('clear').hidden = !range;
   if (range) $('clear').textContent = (range[0] === range[1] ? md(range[0]) : `${md(range[0])}~${md(range[1])}`) + ' ✕';
   render();
+}
+
+function companies(list) {
+  const by = new Map();
+  for (const i of list) {
+    if (!i.o) continue;
+    const c = by.get(orgKey(i)) || { key: orgKey(i), name: i.o, k: 0, n: 0, l: 0, v: '', vn: 0, c: new Set() };
+    c.k++; c.n += i.n; c.l = Math.max(c.l, i.l);
+    if (i.v && i.n > c.vn) { c.v = i.v; c.vn = i.n; } // 피해 규모는 가장 많이 보도된 사건의 것
+    for (const x of i.c) c.c.add(x);
+    by.set(c.key, c);
+  }
+  return [...by.values()].sort((a, b) => b.n - a.n || b.l - a.l);
+}
+
+function orgRow(c) {
+  return el('button', { type: 'button', className: 'org', onclick: () => { org = c.key; scrollTo(0, $('filters').offsetTop); apply(); } },
+    el('span', { className: 'title', textContent: c.name }),
+    el('span', { className: 'count' }, `사건 ${c.k} · 기사 `, el('b', { textContent: c.n })),
+    el('span', { className: 'sub' },
+      ...(c.v ? [el('span', { className: 'vic', textContent: c.v })] : []),
+      el('span', { className: 'tag', textContent: [...c.c].join(' · ') }),
+      '최근 보도 ' + new Date(c.l * 1000).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })));
 }
 
 function drawKpis(base) {
@@ -188,17 +226,18 @@ const cache = {};
 const month = (m) => cache[m] ||= fetch(`data/articles/${m}.json`, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch((e) => { delete cache[m]; throw e; });
 
 function render() {
-  $('list').replaceChildren(...shown.slice(0, limit).map(row));
+  $('list').replaceChildren(...shown.slice(0, limit).map(orgMode ? orgRow : row));
   $('more').hidden = shown.length <= limit;
   $('empty').hidden = shown.length > 0;
-  const arts = shown.reduce((s, i) => s + i.n, 0);
-  $('meta').textContent = `사건 ${shown.length.toLocaleString()}건 · 기사 ${arts.toLocaleString()}건 · 마지막 갱신 ${new Date(updated).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })}`;
+  const arts = shown.reduce((s, i) => s + i.n, 0), incs = orgMode ? shown.reduce((s, c) => s + c.k, 0) : shown.length;
+  $('empty').textContent = orgMode ? '조건에 맞는 업체가 없습니다.' : '조건에 맞는 사건이 없습니다.';
+  $('meta').textContent = `${orgMode ? `업체 ${shown.length.toLocaleString()}곳 · ` : ''}사건 ${incs.toLocaleString()}건 · 기사 ${arts.toLocaleString()}건 · 마지막 갱신 ${new Date(updated).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })}`;
 }
 
 fetch('data/incidents.json', { cache: 'no-cache' }).then((r) => r.json()).then((data) => {
   ({ year, updated } = data);
   all = data.incidents;
-  for (const i of all) i.q = (i.t + ' ' + i.s.join(' ')).toLowerCase();
+  for (const i of all) i.q = (i.t + ' ' + i.s.join(' ') + ' ' + (i.o || '')).toLowerCase();
 
   for (let m = 0; m < 12; m++) {
     const from = (Date.UTC(year, m, 1) - Date.UTC(year, 0, 1)) / DAY, to = (Date.UTC(year, m + 1, 0) - Date.UTC(year, 0, 1)) / DAY;
@@ -211,6 +250,7 @@ fetch('data/incidents.json', { cache: 'no-cache' }).then((r) => r.json()).then((
   const pick = (from, to) => { range = range && range[0] === from && range[1] === to ? null : [from, to]; apply(); };
   $('heat').addEventListener('click', (e) => { const d = e.target.closest('rect')?.dataset.d; if (d !== undefined) pick(+d, +d); });
   $('clear').addEventListener('click', () => { range = null; apply(); });
+  $('orgclear').addEventListener('click', () => { org = null; apply(); });
   $('filters').addEventListener('input', apply);
   $('more').addEventListener('click', () => { limit += PAGE; render(); });
   apply();
