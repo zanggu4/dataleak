@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>유출·해킹 뉴스 모아보기</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f6f6f4; --card:#fff; --fg:#1a1a1a; --mute:#666; --line:#ddd; --acc:#c62828; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#141414; --card:#1e1e1e; --fg:#eee; --mute:#999; --line:#333; --acc:#ff6b6b; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 22px; margin: 8px 0 2px; }
+  #meta { color: var(--mute); font-size: 13px; margin: 0 0 12px; }
+  #filters { position: sticky; top: 0; background: var(--bg); padding: 8px 0; border-bottom: 1px solid var(--line); z-index: 1; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px; }
+  input[type=search], select { font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--fg); min-width:0; }
+  input[type=search] { flex: 1 1 220px; }
+  .chip { cursor:pointer; user-select:none; }
+  .chip input { position:absolute; opacity:0; }
+  .chip span { display:inline-block; padding:4px 12px; border:1px solid var(--line); border-radius:999px; background:var(--card); font-size:13px; }
+  .chip input:checked + span { background:var(--acc); border-color:var(--acc); color:#fff; }
+  .chip input:focus-visible + span { outline:2px solid var(--acc); outline-offset:2px; }
+  ul { list-style:none; padding:0; margin:12px 0; }
+  li { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin-bottom:8px; }
+  li a { color:var(--fg); text-decoration:none; font-weight:600; }
+  li a:hover { text-decoration:underline; }
+  li a:visited { color:var(--mute); }
+  .sub { color:var(--mute); font-size:12px; margin-top:2px; }
+  .tag { color:var(--acc); margin-left:6px; }
+  #more { display:block; margin:16px auto; padding:10px 24px; font:inherit; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--fg); cursor:pointer; }
+</style>
+</head>
+<body>
+<main>
+  <h1>유출·해킹 뉴스 모아보기</h1>
+  <p id="meta">불러오는 중…</p>
+
+  <form id="filters" onsubmit="return false">
+    <div class="row">
+      <input type="search" id="q" placeholder="제목·언론사 검색 (예: 쿠팡, SKT, 랜섬웨어)" aria-label="검색어">
+      <select id="month" aria-label="월"><option value="">전체 기간</option></select>
+      <select id="lang" aria-label="지역">
+        <option value="">국내+해외</option><option value="ko">국내</option><option value="en">해외</option>
+      </select>
+      <select id="source" aria-label="언론사"><option value="">전체 언론사</option></select>
+    </div>
+    <div class="row" id="cats" role="group" aria-label="분류"></div>
+  </form>
+
+  <ul id="list" aria-live="polite"></ul>
+  <button id="more" hidden>더 보기</button>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const PAGE = 100;
+let items = [], shown = [], limit = PAGE;
+
+const el = (tag, props, ...kids) => {
+  const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n;
+};
+
+function apply() {
+  const q = $('q').value.trim().toLowerCase();
+  const month = $('month').value, lang = $('lang').value, source = $('source').value;
+  const cats = [...document.querySelectorAll('#cats input:checked')].map((c) => c.value);
+  shown = items.filter((i) =>
+    (!q || (i.t + ' ' + i.s).toLowerCase().includes(q)) &&
+    (!month || i.m === month) &&
+    (!lang || i.g === lang) &&
+    (!source || i.s === source) &&
+    (!cats.length || cats.some((c) => i.c.includes(c))));
+  limit = PAGE;
+  render();
+}
+
+function render() {
+  // 제목은 외부에서 온 값이므로 textContent 로만 넣는다 (innerHTML 금지).
+  $('list').replaceChildren(...shown.slice(0, limit).map((i) => el('li', {},
+    el('a', { href: /^https:\/\//.test(i.u) ? i.u : '#', target: '_blank', rel: 'noopener noreferrer', textContent: i.t }),
+    el('div', { className: 'sub' },
+      new Date(i.d).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' }) + ' · ' + i.s,
+      el('span', { className: 'tag', textContent: i.c.join(' · ') })))));
+  $('more').hidden = shown.length <= limit;
+  $('meta').textContent = `${shown.length.toLocaleString()}건 / 전체 ${items.length.toLocaleString()}건 · 마지막 갱신 ${window.updated}`;
+}
+
+fetch('data/news.json', { cache: 'no-cache' }).then((r) => r.json()).then((data) => {
+  items = data.items;
+  // d 는 UTC 라서 월 필터는 보는 사람의 현지 시각 기준으로 다시 계산한다.
+  for (const i of items) { const t = new Date(i.d); i.m = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}`; }
+  window.updated = new Date(data.updated).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' });
+
+  for (const m of [...new Set(items.map((i) => i.m))]) $('month').append(new Option(m.replace('-', '년 ') + '월', m));
+
+  const bySource = {};
+  for (const i of items) bySource[i.s] = (bySource[i.s] || 0) + 1;
+  for (const [s, n] of Object.entries(bySource).sort((a, b) => b[1] - a[1]).slice(0, 80)) $('source').append(new Option(`${s} (${n})`, s));
+
+  for (const c of [...new Set(items.flatMap((i) => i.c))]) {
+    $('cats').append(el('label', { className: 'chip' }, el('input', { type: 'checkbox', value: c }), el('span', { textContent: c })));
+  }
+  $('filters').addEventListener('input', apply);
+  $('more').addEventListener('click', () => { limit += PAGE; render(); });
+  apply();
+}).catch((e) => { $('meta').textContent = '데이터를 불러오지 못했습니다: ' + e.message; });
+</script>
+</body>
+</html>
