@@ -9,23 +9,25 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;900&display=swap" rel="stylesheet">
 <style>
   /* 기준은 DESIGN.md 를 따른다. */
-  :root { color-scheme: light dark; --bg:#fdfdfb; --fg:#141414; --mute:#55524c; --line:#d2cfc6; --acc:#c4161c; --soft:#ecebe6; --rule:var(--fg);
+  :root { color-scheme: light dark; --bg:#fdfdfb; --fg:#141414; --mute:#55524c; --line:#d2cfc6; --acc:#c4161c; --soft:#ecebe6; --rule:var(--fg); --h1:#f4c4bf; --h2:#e98a82; --h3:#d1423c; --h4:#8f0d12;
     --serif:"Noto Serif KR", "Nanum Myeongjo", AppleMyungjo, Batang, serif; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#121212; --fg:#f0efec; --mute:#aaa69d; --line:#34322e; --acc:#ff6b5e; --soft:#242321; } }
+  @media (prefers-color-scheme: dark) { :root { --bg:#121212; --fg:#f0efec; --mute:#aaa69d; --line:#34322e; --acc:#ff6b5e; --soft:#242321; --h1:#4d211f; --h2:#8c332e; --h3:#d5504a; --h4:#ffa095; } }
   * { box-sizing: border-box; }
+  ::selection { background:var(--fg); color:var(--bg); }
+  input { accent-color:var(--fg); }
   body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-variant-numeric: tabular-nums; }
   main { max-width: 880px; margin: 0 auto; padding: 24px 20px 64px; }
-  header { border-top:4px solid var(--rule); padding-top:10px; }
-  .kicker { margin:0; font-size:12px; font-weight:700; letter-spacing:.08em; color:var(--acc); }
-  h1 { font:900 clamp(28px, 5.5vw, 44px)/1.15 var(--serif); letter-spacing:-.02em; margin: 6px 0 10px; }
+  header { border-top:4px solid var(--rule); padding-top:14px; }
+  h1 { font:900 clamp(28px, 5.5vw, 44px)/1.15 var(--serif); letter-spacing:-.02em; margin: 0 0 10px; text-wrap:balance; }
   #meta { color: var(--mute); font-size: 13px; margin: 0 0 24px; padding-bottom:12px; border-bottom:1px solid var(--rule); }
   button, input, select { font: inherit; color: var(--fg); }
   :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 
   #kpis { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); margin-bottom:24px; }
-  .kpi { padding:2px 16px; border-left:1px solid var(--line); }
+  .kpi { padding:2px 16px; border-left:1px solid var(--line); display:flex; flex-wrap:wrap; align-items:baseline; gap:0 8px; }
   .kpi:first-child { padding-left:0; border-left:0; }
-  .kpi b { display:block; font-size:clamp(24px, 5vw, 32px); line-height:1.25; letter-spacing:-.02em; }
+  .kpi b { font-size:22px; line-height:1.4; letter-spacing:-.01em; }
+  .kpi small:last-child { flex-basis:100%; }
   .kpi small { display:block; color:var(--mute); font-size:13px; }
   .up { color: var(--acc) !important; font-weight:600; }
 
@@ -34,10 +36,12 @@
   #months button { flex:1; padding:2px 0; font-size:11px; color:var(--mute); background:none; border:0; border-radius:3px; cursor:pointer; }
   #months button:hover, #months button[aria-pressed=true] { background:var(--soft); color:var(--fg); }
   #heat { display:block; width:100%; height:auto; }
-  #heat rect { fill:var(--acc); cursor:pointer; }
-  #heat rect.zero { fill:var(--soft); fill-opacity:1; }
+  #heat rect { fill:var(--soft); cursor:pointer; }
+  #heat .l1, .legend .l1 { fill:var(--h1); background:var(--h1); } #heat .l2, .legend .l2 { fill:var(--h2); background:var(--h2); }
+  #heat .l3, .legend .l3 { fill:var(--h3); background:var(--h3); } #heat .l4, .legend .l4 { fill:var(--h4); background:var(--h4); }
+  .legend { white-space:nowrap; } .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin:0 1px; vertical-align:-1px; }
   #heat rect.sel { stroke:var(--fg); stroke-width:1.5; }
-  #calhint { color:var(--mute); font-size:12px; margin-top:6px; }
+  #calhint { color:var(--mute); font-size:12px; margin-top:6px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 12px; }
 
   #filters { position:sticky; top:0; z-index:1; background:var(--bg); padding:12px 0 4px; border-bottom:1px solid var(--rule); }
   .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px; }
@@ -57,7 +61,7 @@
   summary::-webkit-details-marker { display:none; }
   summary:hover .title, .org:hover .title { text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:1px; }
   .date { color:var(--mute); font-size:13px; white-space:nowrap; }
-  .title { font:600 19px/1.4 var(--serif); letter-spacing:-.01em; }
+  .title { font:600 19px/1.4 var(--serif); letter-spacing:-.01em; text-wrap:pretty; }
   .count { font-size:12px; color:var(--mute); white-space:nowrap; text-align:right; }
   .count b { font-size:18px; color:var(--fg); }
   .sub { grid-column:2 / 4; font-size:13px; color:var(--mute); }
@@ -82,7 +86,6 @@
 <body>
 <main>
   <header>
-    <p class="kicker">개인정보 유출 · 해킹 사건 기록</p>
     <h1>유출·해킹 사건 모아보기</h1>
     <p id="meta">불러오는 중…</p>
   </header>
@@ -92,7 +95,7 @@
   <section id="cal" aria-label="날짜별 기사 수">
     <div id="months"></div>
     <svg id="heat" role="img" aria-label="날짜별 기사 수 달력"></svg>
-    <div id="calhint">색이 진할수록(4단계) 기사가 많은 날입니다. 날짜나 월을 누르면 그 기간의 사건만 보입니다.</div>
+    <div id="calhint"><span>색이 진할수록 기사가 많은 날입니다. 날짜나 월을 누르면 그 기간의 사건만 보입니다.</span><span class="legend" aria-hidden="true">적음 <i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> 많음</span></div>
   </section>
 
   <form id="filters" onsubmit="return false">
@@ -199,8 +202,7 @@ function drawHeat(base) {
     const r = document.createElementNS(SVG, 'rect');
     r.setAttribute('x', Math.floor((d + off) / 7) * S); r.setAttribute('y', (d + off) % 7 * S);
     r.setAttribute('width', S - 2); r.setAttribute('height', S - 2); r.setAttribute('rx', 2);
-    if (n) r.setAttribute('fill-opacity', Math.ceil(4 * Math.sqrt(n / max)) / 4);
-    r.setAttribute('class', (n ? '' : 'zero') + (range && d >= range[0] && d <= range[1] ? ' sel' : ''));
+    r.setAttribute('class', (n ? 'l' + Math.ceil(4 * Math.sqrt(n / max)) : '') + (range && d >= range[0] && d <= range[1] ? ' sel' : ''));
     r.dataset.d = d;
     const t = document.createElementNS(SVG, 'title'); t.textContent = `${md(d)} · 기사 ${n.toLocaleString()}건`; r.append(t);
     return r;
