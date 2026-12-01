@@ -9,49 +9,51 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;900&display=swap" rel="stylesheet">
 <style>
   /* 기준은 DESIGN.md 를 따른다. */
-  :root { color-scheme: light dark; --bg:#fdfdfb; --fg:#141414; --mute:#55524c; --line:#d2cfc6; --acc:#c4161c; --soft:#ecebe6; --rule:var(--fg); --h1:#f4c4bf; --h2:#e98a82; --h3:#d1423c; --h4:#8f0d12;
+  :root { color-scheme: light dark; --bg:#fdfdfb; --fg:#141414; --mute:#55524c; --line:#d2cfc6; --acc:#a51217; --soft:#eeece6; --edge:#8a867c; --rule:var(--fg); --h1:#f0b4ac; --h2:#dd6f66; --h3:#b3261f; --h4:#5e0709;
     --serif:"Noto Serif KR", "Nanum Myeongjo", AppleMyungjo, Batang, serif; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#121212; --fg:#f0efec; --mute:#aaa69d; --line:#34322e; --acc:#ff6b5e; --soft:#242321; --h1:#4d211f; --h2:#8c332e; --h3:#d5504a; --h4:#ffa095; } }
+  @media (prefers-color-scheme: dark) { :root { --bg:#121212; --fg:#f0efec; --mute:#aaa69d; --line:#34322e; --acc:#ff6b5e; --soft:#1f1e1c; --edge:#77736b; --h1:#5c2622; --h2:#a03a33; --h3:#e2655c; --h4:#ffc2b8; } }
   * { box-sizing: border-box; }
   ::selection { background:var(--fg); color:var(--bg); }
   input { accent-color:var(--fg); }
-  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-variant-numeric: tabular-nums; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-variant-numeric: tabular-nums; word-break:keep-all; overflow-wrap:anywhere; }
   main { max-width: 880px; margin: 0 auto; padding: 24px 20px 64px; }
   header { border-top:4px solid var(--rule); padding-top:14px; }
   h1 { font:900 clamp(28px, 5.5vw, 44px)/1.15 var(--serif); letter-spacing:-.02em; margin: 0 0 10px; text-wrap:balance; }
-  #meta { color: var(--mute); font-size: 13px; margin: 0 0 24px; padding-bottom:12px; border-bottom:1px solid var(--rule); }
+  #meta { color: var(--mute); font-size: 14px; margin: 0 0 24px; padding-bottom:12px; border-bottom:1px solid var(--rule); }
   button, input, select { font: inherit; color: var(--fg); }
-  :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 
   #kpis { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); margin-bottom:24px; }
   .kpi { padding:2px 16px; border-left:1px solid var(--line); display:flex; flex-wrap:wrap; align-items:baseline; gap:0 8px; }
   .kpi:first-child { padding-left:0; border-left:0; }
   .kpi b { font-size:22px; line-height:1.4; letter-spacing:-.01em; }
   .kpi small:last-child { flex-basis:100%; }
-  .kpi small { display:block; color:var(--mute); font-size:13px; }
+  .kpi small { display:block; color:var(--mute); font-size:14px; }
   .up { color: var(--acc) !important; font-weight:600; }
 
   #cal { border-top:1px solid var(--line); padding:14px 0 6px; }
   #months { display:flex; gap:2px; margin-bottom:6px; }
-  #months button { flex:1; padding:2px 0; font-size:11px; color:var(--mute); background:none; border:0; border-radius:3px; cursor:pointer; }
+  #months button { flex:1; padding:2px 0; font-size:12px; color:var(--mute); background:none; border:0; border-radius:3px; cursor:pointer; }
   #months button:hover, #months button[aria-pressed=true] { background:var(--soft); color:var(--fg); }
   #heat { display:block; width:100%; height:auto; }
-  #heat rect { fill:var(--soft); cursor:pointer; }
+  #heat rect { fill:var(--soft); stroke:var(--line); stroke-width:.6; cursor:pointer; }
+  #heat [class^=l] { stroke:none; }
   #heat .l1, .legend .l1 { fill:var(--h1); background:var(--h1); } #heat .l2, .legend .l2 { fill:var(--h2); background:var(--h2); }
   #heat .l3, .legend .l3 { fill:var(--h3); background:var(--h3); } #heat .l4, .legend .l4 { fill:var(--h4); background:var(--h4); }
   .legend { white-space:nowrap; } .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin:0 1px; vertical-align:-1px; }
-  #heat rect.sel { stroke:var(--fg); stroke-width:1.5; }
-  #calhint { color:var(--mute); font-size:12px; margin-top:6px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 12px; }
+  #heat rect.sel { stroke:var(--fg); stroke-width:2; paint-order:stroke; }
+  #calhint { color:var(--mute); font-size:13px; margin-top:6px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 12px; }
 
   #filters { position:sticky; top:0; z-index:1; background:var(--bg); padding:12px 0 4px; border-bottom:1px solid var(--rule); }
   .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px; }
-  input[type=search], select { padding:7px 10px; border:1px solid var(--line); border-radius:4px; background:var(--bg); min-width:0; font-size:14px; }
+  ::placeholder { color:var(--mute); opacity:1; }
+  input[type=search], select { padding:7px 10px; border:1px solid var(--edge); border-radius:4px; background:var(--bg); min-width:0; font-size:14px; }
   input[type=search] { flex:1 1 220px; font-size:16px; padding:7px 2px; border:0; border-bottom:1px solid var(--fg); border-radius:0; }
   .chip { cursor:pointer; user-select:none; }
   .chip input { position:absolute; opacity:0; }
-  .chip span { display:inline-block; padding:2px 10px; border:1px solid var(--line); border-radius:4px; font-size:13px; }
+  .chip span { display:inline-block; padding:2px 10px; white-space:nowrap; border:1px solid var(--edge); border-radius:4px; font-size:13px; }
   .chip input:checked + span { background:var(--fg); border-color:var(--fg); color:var(--bg); }
-  .chip input:focus-visible + span { outline:2px solid var(--acc); outline-offset:2px; }
+  .chip input:focus-visible + span { outline:2px solid var(--fg); outline-offset:2px; }
   .x { padding:2px 10px; border:1px solid var(--fg); background:var(--fg); color:var(--bg); border-radius:4px; font-size:13px; cursor:pointer; }
   .plain { font-size:13px; color:var(--mute); display:flex; gap:4px; align-items:center; }
 
@@ -60,11 +62,15 @@
   summary { list-style:none; cursor:pointer; padding:18px 0; display:grid; grid-template-columns:72px minmax(0,1fr) auto; gap:4px 12px; align-items:baseline; }
   summary::-webkit-details-marker { display:none; }
   summary:hover .title, .org:hover .title { text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:1px; }
-  .date { color:var(--mute); font-size:13px; white-space:nowrap; }
+  .date { color:var(--mute); font-size:14px; white-space:nowrap; }
   .title { font:600 19px/1.4 var(--serif); letter-spacing:-.01em; text-wrap:pretty; }
   .count { font-size:12px; color:var(--mute); white-space:nowrap; text-align:right; }
-  .count b { font-size:18px; color:var(--fg); }
-  .sub { grid-column:2 / 4; font-size:13px; color:var(--mute); }
+  .count b { font-size:20px; color:var(--fg); }
+  .lead .title { font-size:26px; font-weight:900; line-height:1.3; }
+  summary .count::after { content:""; display:inline-block; width:7px; height:7px; margin-left:10px; border:solid var(--mute); border-width:0 1.5px 1.5px 0; transform:rotate(45deg); vertical-align:3px; transition:transform .15s; }
+  details[open] summary .count::after { transform:rotate(-135deg); vertical-align:-1px; }
+  .rest { margin-top:4px; padding:3px 12px; background:none; border:1px solid var(--edge); border-radius:4px; font-size:13px; cursor:pointer; }
+  .sub { grid-column:2 / 4; font-size:14px; color:var(--mute); }
   .tag { color:var(--fg); font-weight:600; margin-right:8px; }
   .vic { color:var(--acc); font-weight:700; margin-right:8px; }
   .arts { margin:0 0 20px 84px; padding:0 0 0 14px; border-left:2px solid var(--line); list-style:none; font-size:14px; }
@@ -72,7 +78,7 @@
   .arts a { color:var(--fg); text-underline-offset:3px; text-decoration-color:var(--line); }
   .arts a:hover { text-decoration-color:var(--fg); }
   .arts a:visited { color:var(--mute); }
-  .arts span { color:var(--mute); font-size:12px; margin-left:6px; white-space:nowrap; }
+  .arts span { color:var(--mute); font-size:13px; margin-left:6px; white-space:nowrap; }
   #more { display:block; margin:24px auto; padding:9px 28px; border:1px solid var(--fg); border-radius:4px; background:none; cursor:pointer; }
   #more:hover { background:var(--fg); color:var(--bg); }
   .org { width:100%; text-align:left; background:none; border:0; border-bottom:1px solid var(--line); cursor:pointer; padding:18px 0; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 12px; align-items:baseline; }
@@ -80,7 +86,9 @@
   #orghint { color:var(--mute); font-size:13px; margin:12px 0 0; }
   #empty { color:var(--mute); text-align:center; padding:48px 0; }
   @media (max-width: 520px) { main { padding:16px 16px 48px; } .kpi { padding:2px 10px; } .title { font-size:17px; }
-    summary { grid-template-columns:minmax(0,1fr) auto; padding:14px 0; } .date { grid-column:1 / 3; } .sub { grid-column:1 / 3; } .arts { margin-left:0; } }
+    summary { grid-template-columns:minmax(0,1fr) auto; padding:14px 0; } .date { grid-column:1 / 3; } .sub { grid-column:1 / 3; } .arts { margin-left:0; } .lead .title { font-size:21px; }
+    #calscroll { overflow-x:auto; } #months, #heat { min-width:640px; }
+    #filters > .row:last-child { flex-wrap:nowrap; overflow-x:auto; } #cats { flex-wrap:nowrap; flex:none; } .plain, .x { flex:none; white-space:nowrap; } }
 </style>
 </head>
 <body>
@@ -93,8 +101,10 @@
   <section id="kpis" aria-label="최근 사건 수"></section>
 
   <section id="cal" aria-label="날짜별 기사 수">
-    <div id="months"></div>
-    <svg id="heat" role="img" aria-label="날짜별 기사 수 달력"></svg>
+    <div id="calscroll">
+      <div id="months"></div>
+      <svg id="heat" role="img" aria-label="날짜별 기사 수 달력"></svg>
+    </div>
     <div id="calhint"><span>색이 진할수록 기사가 많은 날입니다. 날짜나 월을 누르면 그 기간의 사건만 보입니다.</span><span class="legend" aria-hidden="true">적음 <i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> 많음</span></div>
   </section>
 
@@ -151,6 +161,7 @@ function apply() {
   shown = orgMode ? companies(base.filter(inRange)) : base.filter(inRange).sort((a, b) => b[key] - a[key] || b.l - a.l);
   $('orghint').hidden = !orgMode;
   $('orgclear').hidden = !org;
+  $('sort').disabled = !!org; // 업체를 고르면 항상 최신순이라 정렬을 잠근다
   if (org) $('orgclear').textContent = `업체: ${shown[0]?.o || org} ✕`;
   limit = PAGE;
   $('clear').hidden = !range;
@@ -187,7 +198,7 @@ function drawKpis(base) {
     const p = days * 86400, cur = base.filter((i) => i.f > now - p).length, prev = base.filter((i) => i.f <= now - p && i.f > now - 2 * p).length;
     const diff = prev ? Math.round((cur - prev) / prev * 100) : null;
     return el('div', { className: 'kpi' }, el('small', { textContent: label + ' 새 사건' }), el('b', { textContent: cur.toLocaleString() + '건' }),
-      el('small', { className: diff > 0 ? 'up' : '', textContent: diff === null ? '직전 기간 없음' : `직전 기간 대비 ${diff > 0 ? '+' : ''}${diff}% (${prev}건)` }));
+      el('small', { className: diff >= 50 ? 'up' : '', textContent: diff === null ? '직전 기간 없음' : `직전 기간 대비 ${diff > 0 ? '+' : ''}${diff}% (${prev}건)` }));
   }));
 }
 
@@ -195,14 +206,16 @@ function drawHeat(base) {
   const last = Math.floor((Date.parse(updated) + 9 * 36e5 - Date.UTC(year, 0, 1)) / DAY);
   const count = new Array(last + 1).fill(0);
   for (const i of base) for (const [d, n] of i.h) if (d >= 0 && d <= last) count[d] += n;
-  const max = Math.max(1, ...count), off = dayDate(0).getUTCDay(), S = 13;
+  const off = dayDate(0).getUTCDay(), S = 13;
+  // 최댓값 하나에 끌려가지 않게 순위로 나눈다: 가장 진한 색은 기사가 많은 위 10% 날에만.
+  const nz = count.filter(Boolean).sort((a, b) => a - b), cut = [.4, .7, .9].map((q) => nz[Math.floor(q * nz.length)]);
   const svg = $('heat');
   svg.setAttribute('viewBox', `0 0 ${53 * S + S} ${7 * S}`);
   svg.replaceChildren(...count.map((n, d) => {
     const r = document.createElementNS(SVG, 'rect');
     r.setAttribute('x', Math.floor((d + off) / 7) * S); r.setAttribute('y', (d + off) % 7 * S);
     r.setAttribute('width', S - 2); r.setAttribute('height', S - 2); r.setAttribute('rx', 2);
-    r.setAttribute('class', (n ? 'l' + Math.ceil(4 * Math.sqrt(n / max)) : '') + (range && d >= range[0] && d <= range[1] ? ' sel' : ''));
+    r.setAttribute('class', (n ? 'l' + (1 + cut.filter((c) => n > c).length) : '') + (range && d >= range[0] && d <= range[1] ? ' sel' : ''));
     r.dataset.d = d;
     const t = document.createElementNS(SVG, 'title'); t.textContent = `${md(d)} · 기사 ${n.toLocaleString()}건`; r.append(t);
     return r;
@@ -229,9 +242,11 @@ function row(i) {
     try {
       const arts = (await month(i.m))[i.id];
       // 제목은 외부에서 온 값이므로 textContent 로만 넣는다.
-      ul.replaceChildren(...arts.map(([t, s, ts, id]) => el('li', {},
+      const lis = arts.map(([t, s, ts, id]) => el('li', {},
         el('a', { href: 'https://news.google.com/rss/articles/' + encodeURI(id), target: '_blank', rel: 'noopener noreferrer', textContent: t }),
-        el('span', { textContent: `${s} · ${new Date(ts * 1000).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` }))));
+        el('span', { textContent: `${s} · ${new Date(ts * 1000).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` })));
+      const rest = lis.length > 10 ? lis.splice(8) : []; // 긴 사건은 8건만 먼저 보여 준다
+      ul.replaceChildren(...lis, ...(rest.length ? [el('li', {}, el('button', { type: 'button', className: 'rest', textContent: `나머지 ${rest.length}건 보기`, onclick: (e) => e.target.parentNode.replaceWith(...rest) }))] : []));
     } catch (e) { ul.replaceChildren(el('li', { textContent: '기사 목록을 불러오지 못했습니다. 다시 펼쳐 보세요.' })); delete det.dataset.loaded; }
   });
   return det;
@@ -241,7 +256,8 @@ const cache = {};
 const month = (m) => cache[m] ||= fetch(`data/articles/${m}.json`, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch((e) => { delete cache[m]; throw e; });
 
 function render() {
-  $('list').replaceChildren(...shown.slice(0, limit).map(orgMode ? orgRow : row));
+  const lead = orgMode || (!org && $('sort').value === 'n'); // 많이 보도된 순일 때만 위 3건을 머리기사로
+  $('list').replaceChildren(...shown.slice(0, limit).map((x, n) => { const r = (orgMode ? orgRow : row)(x); r.classList.toggle('lead', lead && n < 3); return r; }));
   $('more').hidden = shown.length <= limit;
   $('empty').hidden = shown.length > 0;
   const arts = shown.reduce((s, i) => s + i.n, 0), incs = orgMode ? shown.reduce((s, c) => s + c.k, 0) : shown.length;
@@ -269,6 +285,7 @@ fetch('data/incidents.json', { cache: 'no-cache' }).then((r) => r.json()).then((
   $('filters').addEventListener('input', apply);
   $('more').addEventListener('click', () => { limit += PAGE; render(); });
   apply();
+  $('calscroll').scrollLeft = 1e4; // 좁은 화면에서는 달력이 가로로 밀리므로 최근 달부터 보여 준다
 }).catch((e) => { $('meta').textContent = '데이터를 불러오지 못했습니다: ' + e.message; });
 </script>
 </body>
